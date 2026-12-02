@@ -35,13 +35,15 @@ func Test_pluginOptions(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		for key, value := range tt.envs {
-			t.Setenv(key, value)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			for key, value := range tt.envs {
+				t.Setenv(key, value)
+			}
 
-		got, _ := setupPluginTest(t)
-		_ = got.Validate()
+			got, _ := setupPluginTest(t)
+			_ = got.Validate()
 
-		assert.EqualValues(t, tt.want, got.Settings.Repo.Branch)
+			assert.Equal(t, tt.want, got.Settings.Repo.Branch)
+		})
 	}
 }

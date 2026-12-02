@@ -9,8 +9,8 @@ import (
 
 var (
 	shaPattern        = regexp.MustCompile(`^[0-9a-fA-F]{7,64}$`)
-	identifierPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9/._-]*$`)
-	filterPattern     = regexp.MustCompile(`^[A-Za-z0-9:._=-]+$`)
+	identifierPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9/._+-]*$`)
+	filterPattern     = regexp.MustCompile(`^[A-Za-z0-9:._=+-]+$`)
 	sshKeyPattern     = regexp.MustCompile(`^/[A-Za-z0-9._ /-]+$`)
 )
 
@@ -78,6 +78,10 @@ func validateCommitSha(sha string) error {
 func validateFilter(filter string) error {
 	if filter == "" {
 		return nil
+	}
+
+	if err := validateNoLeadingDash(filter, "clone filter"); err != nil {
+		return err
 	}
 
 	if !filterPattern.MatchString(filter) {
