@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/thegeeklab/wp-git-clone/git"
 )
 
@@ -46,22 +48,17 @@ func TestClone(t *testing.T) {
 				Lfs:       tt.lfs,
 			}
 
-			if err := plugin.Execute(t.Context()); err != nil {
-				t.Errorf("Expected successful clone. Got error. %s.", err)
-			}
+			err := plugin.Execute(t.Context())
+			require.NoError(t, err, "expected successful clone")
 
 			if tt.data != "" {
 				data := readFile(plugin.Settings.Repo.WorkDir, tt.file)
-				if data != tt.data {
-					t.Errorf("Expected %s to contain [%s]. Got [%s].", tt.file, tt.data, data)
-				}
+				assert.Equal(t, tt.data, data, "expected %s to contain expected data", tt.file)
 			}
 
 			if tt.dataSize != 0 {
 				size := getFileSize(plugin.Settings.Repo.WorkDir, tt.file)
-				if size != tt.dataSize {
-					t.Errorf("Expected %s size to be [%d]. Got [%d].", tt.file, tt.dataSize, size)
-				}
+				assert.Equal(t, tt.dataSize, size, "expected %s size to match", tt.file)
 			}
 		})
 	}
@@ -75,40 +72,35 @@ func TestCloneNonEmpty(t *testing.T) {
 	defer teardown(dir)
 
 	for _, tt := range getCommits() {
-		plugin := New(func(_ context.Context) error { return nil })
-		_ = plugin.App.Run(t.Context(), []string{"wp-git-clone"})
-		plugin.Settings = &Settings{
-			Repo: git.Repository{
-				RemoteURL: tt.clone,
-				CommitRef: tt.ref,
-				CommitSha: tt.commit,
-				Branch:    "main",
-				WorkDir:   filepath.Join(dir, tt.path),
-			},
-			Home:      "/tmp",
-			Recursive: tt.recursive,
-			Lfs:       tt.lfs,
-		}
-
-		if err := plugin.Execute(t.Context()); err != nil {
-			t.Errorf("Expected successful clone. Got error. %s.", err)
-		}
-
-		if tt.data != "" {
-			data := readFile(plugin.Settings.Repo.WorkDir, tt.file)
-			if data != tt.data {
-				t.Errorf("Expected %s to contain [%q]. Got [%q].", tt.file, tt.data, data)
-
-				break
+		t.Run(tt.name, func(t *testing.T) {
+			plugin := New(func(_ context.Context) error { return nil })
+			_ = plugin.App.Run(t.Context(), []string{"wp-git-clone"})
+			plugin.Settings = &Settings{
+				Repo: git.Repository{
+					RemoteURL: tt.clone,
+					CommitRef: tt.ref,
+					CommitSha: tt.commit,
+					Branch:    "main",
+					WorkDir:   filepath.Join(dir, tt.path),
+				},
+				Home:      "/tmp",
+				Recursive: tt.recursive,
+				Lfs:       tt.lfs,
 			}
-		}
 
-		if tt.dataSize != 0 {
-			size := getFileSize(plugin.Settings.Repo.WorkDir, tt.file)
-			if size != tt.dataSize {
-				t.Errorf("Expected %s size to be [%d]. Got [%d].", tt.file, tt.dataSize, size)
+			err := plugin.Execute(t.Context())
+			require.NoError(t, err, "expected successful clone")
+
+			if tt.data != "" {
+				data := readFile(plugin.Settings.Repo.WorkDir, tt.file)
+				assert.Equal(t, tt.data, data, "expected %s to contain expected data", tt.file)
 			}
-		}
+
+			if tt.dataSize != 0 {
+				size := getFileSize(plugin.Settings.Repo.WorkDir, tt.file)
+				assert.Equal(t, tt.dataSize, size, "expected %s size to match", tt.file)
+			}
+		})
 	}
 }
 
